@@ -8,6 +8,13 @@ package BUS_ONLINE;
  *
  * @author FABIAN BINTANG
  */
+// Custom Exception untuk validasi rute perjalanan
+class RutePerjalananException extends Exception {
+    public RutePerjalananException(String message) {
+        super(message);
+    }
+}
+
 public class GUI_PemesananKursi extends javax.swing.JFrame {
     // Variabel untuk model tabel
 private javax.swing.table.DefaultTableModel modelTabel;
@@ -293,62 +300,59 @@ tabelPemesanan.setModel(modelTabel);
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnPesanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPesanActionPerformed
-        
-    
 
     try {
-        // 2. Ambil data dari inputan TextFields
+        // Validasi field kosong
+        if (txtNama.getText().trim().isEmpty() ||
+            txtIdentitas.getText().trim().isEmpty() ||
+            txtTelepon.getText().trim().isEmpty() ||
+            txtAsal.getText().trim().isEmpty() ||
+            txtTujuan.getText().trim().isEmpty()) {
+            throw new IllegalArgumentException("Semua field harus diisi!");
+        }
+
+        // Validasi rute tidak boleh mengandung angka
+        if (txtAsal.getText().matches(".*\\d.*")) {
+            throw new RutePerjalananException("Kota Asal tidak valid!\nRute perjalanan tidak boleh mengandung angka.\nContoh: Surabaya, Malang");
+        }
+        if (txtTujuan.getText().matches(".*\\d.*")) {
+            throw new RutePerjalananException("Kota Tujuan tidak valid!\nRute perjalanan tidak boleh mengandung angka.\nContoh: Jakarta, Bandung");
+        }
+
+        // Ambil data dari inputan
         DataPenumpang p = new DataPenumpang();
         p.setNamaLengkap(txtNama.getText());
         p.setNomorIdentitas(txtIdentitas.getText());
         p.setNomorTelepon(txtTelepon.getText());
-        // Jika p.kotaAsal adalah variabel publik, ini sudah benar:
-        p.kotaAsal = txtAsal.getText(); 
+        p.kotaAsal = txtAsal.getText();
 
-        // 3. Ambil data dari ComboBox (Pastikan nama variabel cmbKursi & cmbKelas sudah sesuai di Design)
         String nomor = cmbKursi.getSelectedItem().toString();
         String kelas = cmbKelas.getSelectedItem().toString();
-
-        // 4. Hitung Harga berdasarkan kelas
         double harga = kelas.equalsIgnoreCase("Eksekutif") ? 350000 : 150000;
 
-        // 5. Buat objek Model dan Pemesanan
         KursiModel k = new KursiModel(nomor, kelas, harga) {
             @Override
             public double hitungTotalHarga(int jumlahTiket) {
-                throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+                throw new UnsupportedOperationException("Not supported yet.");
             }
         };
-        
-        // Membuat Kode Booking unik sederhana
-        String kodeBooking = "BUS-" + (System.currentTimeMillis() % 10000);
-        
-        PemesananKursi pm = new PemesananKursi(
-            kodeBooking, 
-            p, 
-            k, 
-            txtTujuan.getText()
-        );
 
-        // 6. Tampilkan hasil ke JTextArea (memoHasil)
+        String kodeBooking = "BUS-" + (System.currentTimeMillis() % 10000);
+        PemesananKursi pm = new PemesananKursi(kodeBooking, p, k, txtTujuan.getText());
+
         memoHasil.setText(pm.cetakStruk());
 
-    } catch (Exception e) {
-        // Jika ada error (misal input kosong), munculkan pesan
-        javax.swing.JOptionPane.showMessageDialog(this, "Pastikan semua data terisi!");
-        
-        // Ambil data dari form
-String nama   = txtNama.getText();
-String ktp    = txtIdentitas.getText();
-String tujuan = txtTujuan.getText();
-String kursi  = (String) cmbKursi.getSelectedItem();
-String kelas  = (String) cmbKelas.getSelectedItem();
-String telp   = txtTelepon.getText();
-String total  = "Rp 150.000";
+        // Tambahkan ke tabel
+        String total = "Rp " + String.format("%,.0f", harga);
+        Object[] baris = {p.getNamaLengkap(), p.getNomorIdentitas(), txtTujuan.getText(), nomor, kelas, p.getNomorTelepon(), total};
+        modelTabel.addRow(baris);
 
-// Tambahkan ke tabel
-Object[] baris = {nama, ktp, tujuan, kursi, kelas, telp, total};
-modelTabel.addRow(baris);
+    } catch (RutePerjalananException e) {
+        javax.swing.JOptionPane.showMessageDialog(this, e.getMessage(), "Error Rute Perjalanan", javax.swing.JOptionPane.ERROR_MESSAGE);
+    } catch (IllegalArgumentException e) {
+        javax.swing.JOptionPane.showMessageDialog(this, e.getMessage(), "Error Input", javax.swing.JOptionPane.ERROR_MESSAGE);
+    } catch (Exception e) {
+        javax.swing.JOptionPane.showMessageDialog(this, "Terjadi kesalahan: " + e.getMessage(), "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
     }
     
 
